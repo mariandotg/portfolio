@@ -1,5 +1,5 @@
 import { RESUME_DATA } from './resume.datav2'
-import type { Welcome, Work, WorkClient } from '../models/resume.data.models'
+import type { Education, Welcome, Work, WorkClient } from '../models/resume.data.models'
 
 // --- Variant mechanism -----------------------------------------------------
 //
@@ -74,6 +74,7 @@ export interface ResumeOverride {
   about?: string
   summary?: string
   skills?: readonly string[]
+  education?: readonly Education[]
   work?: {
     upward?: JobOverride<never>
     'stefanini-fullstack'?: JobOverride<FullstackClientId>
@@ -133,6 +134,7 @@ export function applyResumeOverride(base: Welcome, override: ResumeOverride): We
     about: override.about ?? base.about,
     summary: override.summary ?? base.summary,
     skills: override.skills ? [...override.skills] : base.skills,
+    education: override.education ? [...override.education] : base.education,
     work: base.work.map((job) => applyJobOverride(job, workOverrides[job.id as keyof typeof workOverrides])),
   }
 }
@@ -166,6 +168,7 @@ export function mergeResumeOverrides(a: ResumeOverride, b: ResumeOverride): Resu
     about: b.about ?? a.about,
     summary: b.summary ?? a.summary,
     skills: b.skills ?? a.skills,
+    education: b.education ?? a.education,
     restructureWork: b.restructureWork ?? a.restructureWork,
     work: work as ResumeOverride['work'],
   }
@@ -700,6 +703,8 @@ const ARCH_IA_SKILLS = [
   'LLMs',
   'Agentes de IA',
   'Guardrails para LLMs',
+  'RAG',
+  'ChromaDB',
   'Amazon Bedrock',
   'Vertex AI',
   'Document AI',
@@ -765,16 +770,17 @@ function buildArchIaWork(helpers: RestructureHelpers): Work[] {
             'Diseñé y construí un agente de IA para programar desde la terminal sobre la plataforma LLM propietaria de Stefanini: CLI en Python y backend FastAPI en Cloud Run, distribuido como paquete npm por GitLab CI.',
             'Definí guardas determinísticas alrededor del LLM: los cambios quedan bloqueados hasta aprobar un plan, las reglas (no el modelo) deciden cuándo termina cada paso, los comandos de verificación usan una allowlist y cada escritura genera un checkpoint con rollback.',
             'Lo respaldé con ~1.300 tests automatizados; un equipo de cliente que lo adoptó entregó un estimado de 20–30% más tareas por mes.',
+            'Diseñé la primera versión del agente con RAG sobre código: chunking por AST con Tree-sitter, embeddings locales en ChromaDB y búsqueda híbrida con BM25 (Reciprocal Rank Fusion).',
           ],
+          techStack: [...(aiProducts.techStack ?? []), 'ChromaDB', 'Tree-sitter', 'BM25'],
         },
         {
           ...rci,
           bullets: [
             'Diseñé una arquitectura de OCR con LLMs y templates para extraer datos de facturas, con un ahorro estimado de hasta 80% en costos de OCR en la nube.',
-            'Integré Document AI y Google Cloud Storage para automatizar la extracción de datos de facturas y reemplazar la carga manual.',
+            'Integré Document AI y Google Cloud Storage para reemplazar la carga manual de facturas, y etiqueté facturas para entrenar el procesador y mejorar la extracción.',
             'Lidero técnicamente un equipo de 2 desarrolladores y 1 QA: redacto especificaciones funcionales y técnicas, reviso código y acompaño la implementación.',
             'Documento las decisiones de arquitectura en ADRs con alternativas, trade-offs y consecuencias: despliegue de microservicios, arquitectura del frontend, rendimiento de reportes y migración de esquema entre ambientes.',
-            'Lidero una modernización en etapas finales, priorizada por riesgo de seguridad y fin de soporte: Java 8/Spring 4 a Java 17/Spring Boot 3, Tomcat 9 a 10, Activiti a Flowable BPMN y AngularJS a Angular 17.',
             'Diseñé la integración con los web services SOAP de ARCA (AFIP) como un microservicio REST sin estado, con autenticación WSAA compartida y caché de tokens.',
           ],
           techStack: [...(rci.techStack ?? []), 'Document AI'],
@@ -784,7 +790,6 @@ function buildArchIaWork(helpers: RestructureHelpers): Work[] {
           bullets: [
             'Fui el referente técnico de los ingenieros del banco que adoptaron una plataforma de análisis de código con LLMs, y coordiné PM, QA y DevOps para definir y entregar mejoras.',
             'Diseñé una capa de abstracción de cloud en 5 microservicios que permite usar Amazon Bedrock o Vertex AI como proveedor de LLM, junto con storage, base de datos y secretos de AWS o GCP, sin cambios de código.',
-            'Construí una capa de integración git agnóstica al proveedor (GitHub y GitLab) en 2 microservicios.',
           ],
         },
         {
@@ -793,7 +798,7 @@ function buildArchIaWork(helpers: RestructureHelpers): Work[] {
         },
         {
           ...ford,
-          bullets: [ford.bullets[0], ford.bullets[3]],
+          bullets: [ford.bullets[0]],
         },
       ],
     },
@@ -818,6 +823,10 @@ const VARIANT_OVERRIDE: { [K in ResumeVariantId]: Partial<Record<Lang, ResumeOve
       summary:
         'Tech Lead con más de 4 años de experiencia remota en banca, fintech y enterprise, con foco en IA aplicada. Diseño sistemas con LLMs: guardas determinísticas alrededor del modelo, abstracción de proveedores (Amazon Bedrock / Vertex AI), extracción de documentos con LLMs y control de costos de tokens. Diseñé y construí un agente de IA para programar que un equipo de cliente adoptó (estimado de 20–30% más tareas por mes). Documento decisiones en ADRs, evalúo trade-offs y riesgos, e integro con sistemas legacy y eventos (Kafka, RabbitMQ). Soy embajador de IA de Stefanini Argentina. Vivo en Buenos Aires (GMT-3) y tengo inglés intermedio-alto (B2).',
       skills: ARCH_IA_SKILLS,
+      education: [
+        ...RESUME_DATA.es.education,
+        { institution: 'Anthropic', degree: 'Claude Certified Architect (en preparación)', start: '2026', end: null },
+      ],
       restructureWork: (_base, helpers) => buildArchIaWork(helpers),
     },
   },

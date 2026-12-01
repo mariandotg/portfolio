@@ -749,7 +749,7 @@ function buildArchIaWork(helpers: RestructureHelpers): Work[] {
     description: '',
     bullets: [
       'argospipe (open source): CLI en Python que trae ofertas laborales, las filtra sin IA y las matchea contra el CV con un LLM.',
-      'Publico notas técnicas sobre arquitectura de sistemas con LLMs en marianoguillaume.com: costo de tokens en bucles de agentes, caché de prompts, compactación de contexto, subagentes y orquestación de un pipeline de LLMs en GCP con costo cero en reposo.',
+      'Publico notas técnicas sobre arquitectura de sistemas con LLMs en marianoguillaume.com/notes: costo de tokens en bucles de agentes, caché de prompts, compactación de contexto, subagentes y orquestación de un pipeline de LLMs en GCP con costo cero en reposo.',
     ],
     techStack: ['Python', 'LLMs', 'GCP', 'PostgreSQL'],
   }

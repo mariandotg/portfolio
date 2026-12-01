@@ -16,7 +16,7 @@ const EN_DATA = {
     'Backend engineer turned Tech Lead with 4+ years of remote experience building and scaling fintech systems. I have designed microservices for platforms serving 40,000+ companies, led cross-functional teams through major technical migrations, and driven architectural decisions across multiple enterprise client accounts. Currently leading development teams at Stefanini while contributing hands-on as a full stack developer on Ford\'s data platform, and conducting technical assessments for engineering hiring. Based in Buenos Aires, Argentina with upper-intermediate English (B2).',
   avatarUrl: '/me.webp',
   personalWebsiteUrl: 'https://marianoguillaume.com',
-  resumeUrl: '/mariano-guillaume-cv-en.pdf',
+  resumeUrl: '/mariano-guillaume-cv-arch-ia-en.pdf',
   contact: {
     email: 'contacto@marianoguillaume.com',
     social: [
@@ -187,7 +187,7 @@ const ES_DATA = {
     'Ingeniero backend convertido en Tech Lead con más de 4 años de experiencia remota construyendo y escalando sistemas fintech. Diseñé microservicios para plataformas con más de 40.000 empresas, lideré equipos en migraciones técnicas complejas y tomé decisiones de arquitectura en múltiples cuentas de clientes enterprise. Actualmente lidero equipos de desarrollo en Stefanini mientras sigo desarrollando hands-on como full stack en la plataforma de datos de Ford, y realizo evaluaciones técnicas para procesos de selección de ingeniería. Vivo en Buenos Aires, Argentina y tengo inglés intermedio-alto (B2).',
   avatarUrl: '/me.webp',
   personalWebsiteUrl: 'https://marianoguillaume.com/es',
-  resumeUrl: '/mariano-guillaume-cv-es.pdf',
+  resumeUrl: '/mariano-guillaume-cv-arch-ia-es.pdf',
   contact: {
     email: 'contacto@marianoguillaume.com',
     social: [

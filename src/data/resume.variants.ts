@@ -10,7 +10,7 @@ import type { Welcome, Work, WorkClient } from '../models/resume.data.models'
 // TypeScript's excess-property check on the object literals below rejects
 // unknown ids, and `applyResumeOverride` re-asserts it at build time.
 
-export type ResumeVariantId = 'java' | 'ts' | 'arch'
+export type ResumeVariantId = 'java' | 'ts' | 'arch' | 'arch-ia'
 export type Lang = 'en' | 'es'
 
 type WorkJobId = 'upward' | 'stefanini-fullstack' | 'stefanini-techlead'
@@ -690,6 +690,116 @@ function buildArchWork(helpers: RestructureHelpers): Work[] {
   return [upwardJob, stefanini]
 }
 
+// --- AI-focused Solution Architect variant (Spanish only) --------------------
+//
+// Same facts as `arch`, reordered and reframed for AI-focused roles: AI clients
+// first, LLM providers named, plus own OSS and published notes.
+
+const ARCH_IA_SKILLS = [
+  'Arquitectura de soluciones',
+  'LLMs',
+  'Agentes de IA',
+  'Guardrails para LLMs',
+  'Amazon Bedrock',
+  'Vertex AI',
+  'Document AI',
+  'Claude Code',
+  'Cursor',
+  'ADRs',
+  'Microservicios',
+  'Arquitectura orientada a eventos',
+  'Kafka',
+  'RabbitMQ',
+  'APIs REST',
+  'Integración con sistemas legacy',
+  'Python',
+  'FastAPI',
+  'Java 17/21',
+  'Spring Boot',
+  'AWS',
+  'GCP',
+  'PostgreSQL',
+  'Docker',
+]
+
+function buildArchIaWork(helpers: RestructureHelpers): Work[] {
+  const [upwardJob, stefanini] = buildArchWork(helpers)
+  const client = (id: string) => {
+    const found = stefanini.clients?.find((c) => c.id === id)
+    if (!found) throw new Error(`buildArchIaWork: missing client "${id}"`)
+    return found
+  }
+  const rci = client('rci')
+  const interbanking = client('interbanking')
+  const macro = client('banco-macro')
+  const ford = client('ford')
+  const aiProducts = client('ai-products')
+
+  const personal: Work = {
+    id: 'personal',
+    company: 'Proyectos propios',
+    title: 'Open source y escritura técnica',
+    start: '2026',
+    end: null,
+    description: '',
+    bullets: [
+      'argospipe (open source): CLI en Python que trae ofertas laborales, las filtra sin IA y las matchea contra el CV con un LLM.',
+      'Publico notas técnicas sobre arquitectura de sistemas con LLMs en marianoguillaume.com: costo de tokens en bucles de agentes, caché de prompts, compactación de contexto, subagentes y orquestación de un pipeline de LLMs en GCP con costo cero en reposo.',
+    ],
+    techStack: ['Python', 'LLMs', 'GCP', 'PostgreSQL'],
+  }
+
+  return [
+    { ...upwardJob, bullets: [upwardJob.bullets![0], upwardJob.bullets![2]] },
+    personal,
+    {
+      ...stefanini,
+      bullets: [
+        'Soy embajador de IA de Stefanini Argentina: impulso iniciativas internas de IA y dicté un curso de preparación para la certificación Claude Certified Architect a 10–15 colegas.',
+        'Aplico desarrollo asistido por IA en la entrega diaria (GitHub Copilot en Ford, Cursor en Stefanini).',
+      ],
+      clients: [
+        {
+          ...aiProducts,
+          bullets: [
+            'Diseñé y construí un agente de IA para programar desde la terminal sobre la plataforma LLM propietaria de Stefanini: CLI en Python y backend FastAPI en Cloud Run, distribuido como paquete npm por GitLab CI.',
+            'Definí guardas determinísticas alrededor del LLM: los cambios quedan bloqueados hasta aprobar un plan, las reglas (no el modelo) deciden cuándo termina cada paso, los comandos de verificación usan una allowlist y cada escritura genera un checkpoint con rollback.',
+            'Lo respaldé con ~1.300 tests automatizados; un equipo de cliente que lo adoptó entregó un estimado de 20–30% más tareas por mes.',
+          ],
+        },
+        {
+          ...rci,
+          bullets: [
+            'Diseñé una arquitectura de OCR con LLMs y templates para extraer datos de facturas, con un ahorro estimado de hasta 80% en costos de OCR en la nube.',
+            'Integré Document AI y Google Cloud Storage para automatizar la extracción de datos de facturas y reemplazar la carga manual.',
+            'Lidero técnicamente un equipo de 2 desarrolladores y 1 QA: redacto especificaciones funcionales y técnicas, reviso código y acompaño la implementación.',
+            'Documento las decisiones de arquitectura en ADRs con alternativas, trade-offs y consecuencias: despliegue de microservicios, arquitectura del frontend, rendimiento de reportes y migración de esquema entre ambientes.',
+            'Lidero una modernización en etapas finales, priorizada por riesgo de seguridad y fin de soporte: Java 8/Spring 4 a Java 17/Spring Boot 3, Tomcat 9 a 10, Activiti a Flowable BPMN y AngularJS a Angular 17.',
+            'Diseñé la integración con los web services SOAP de ARCA (AFIP) como un microservicio REST sin estado, con autenticación WSAA compartida y caché de tokens.',
+          ],
+          techStack: [...(rci.techStack ?? []), 'Document AI'],
+        },
+        {
+          ...macro,
+          bullets: [
+            'Fui el referente técnico de los ingenieros del banco que adoptaron una plataforma de análisis de código con LLMs, y coordiné PM, QA y DevOps para definir y entregar mejoras.',
+            'Diseñé una capa de abstracción de cloud en 5 microservicios que permite usar Amazon Bedrock o Vertex AI como proveedor de LLM, junto con storage, base de datos y secretos de AWS o GCP, sin cambios de código.',
+            'Construí una capa de integración git agnóstica al proveedor (GitHub y GitLab) en 2 microservicios.',
+          ],
+        },
+        {
+          ...interbanking,
+          bullets: interbanking.bullets.slice(0, 3),
+        },
+        {
+          ...ford,
+          bullets: [ford.bullets[0], ford.bullets[3]],
+        },
+      ],
+    },
+  ]
+}
+
 const VARIANT_OVERRIDE: { [K in ResumeVariantId]: Partial<Record<Lang, ResumeOverride>> } = {
   arch: {
     es: {
@@ -699,6 +809,16 @@ const VARIANT_OVERRIDE: { [K in ResumeVariantId]: Partial<Record<Lang, ResumeOve
         'Tech Lead con más de 4 años de experiencia remota en banca, fintech y enterprise. Diseño soluciones end-to-end: defino componentes, integraciones y flujos, documento decisiones en ADRs, evalúo trade-offs y riesgos, y acompaño la implementación. Integré microservicios con un monolito legacy de pagos por change data capture sobre Kafka, diseñé la integración con los web services SOAP de ARCA y una capa multi-cloud (AWS/GCP) para Banco Macro. Vivo en Buenos Aires (GMT-3) y tengo inglés intermedio-alto (B2).',
       skills: ARCH_SKILLS,
       restructureWork: (_base, helpers) => buildArchWork(helpers),
+    },
+  },
+  'arch-ia': {
+    es: {
+      about:
+        'Tech Lead orientado a arquitectura de soluciones con IA: sistemas con LLMs, agentes, integraciones y arquitectura distribuida.',
+      summary:
+        'Tech Lead con más de 4 años de experiencia remota en banca, fintech y enterprise, con foco en IA aplicada. Diseño sistemas con LLMs: guardas determinísticas alrededor del modelo, abstracción de proveedores (Amazon Bedrock / Vertex AI), extracción de documentos con LLMs y control de costos de tokens. Diseñé y construí un agente de IA para programar que un equipo de cliente adoptó (estimado de 20–30% más tareas por mes). Documento decisiones en ADRs, evalúo trade-offs y riesgos, e integro con sistemas legacy y eventos (Kafka, RabbitMQ). Soy embajador de IA de Stefanini Argentina. Vivo en Buenos Aires (GMT-3) y tengo inglés intermedio-alto (B2).',
+      skills: ARCH_IA_SKILLS,
+      restructureWork: (_base, helpers) => buildArchIaWork(helpers),
     },
   },
   java: {
@@ -803,7 +923,7 @@ const VARIANT_OVERRIDE: { [K in ResumeVariantId]: Partial<Record<Lang, ResumeOve
   },
 }
 
-export const RESUME_VARIANT_IDS: readonly ResumeVariantId[] = ['java', 'ts', 'arch']
+export const RESUME_VARIANT_IDS: readonly ResumeVariantId[] = ['java', 'ts', 'arch', 'arch-ia']
 
 /** The locales each variant is written in. */
 export function variantLocales(variantId: ResumeVariantId): Lang[] {

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Document, Page } from '@react-pdf/renderer'
+import { Document, Font, Page } from '@react-pdf/renderer'
 import { commonStyles } from '../styles/common'
 import { Header } from './sections/Header'
 import { Summary } from './sections/Summary'
@@ -7,6 +7,8 @@ import { WorkExperience } from './sections/WorkExperience'
 import { Education } from './sections/Education'
 import { Skills } from './sections/Skills'
 import type { Welcome } from '../../models/resume.data.models'
+
+Font.registerHyphenationCallback((word) => [word])
 
 interface CvDocumentProps {
   data: Welcome

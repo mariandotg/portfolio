@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import React from 'react'
 import { renderToFile } from '@react-pdf/renderer'
 import { PUBLIC_RESUME_DATA } from '../data/resume'
-import { RESUME_VARIANT_IDS, getVariantResumeData, type Lang } from '../data/resume.variants'
+import { RESUME_VARIANT_IDS, getVariantResumeData, variantLocales, type Lang } from '../data/resume.variants'
 import { CvDocument } from './components/CvDocument'
 import { findTodos, printTodoReport } from './todo-report'
 import type { Welcome } from '../models/resume.data.models'
@@ -35,7 +35,7 @@ function buildTargets(): RenderTarget[] {
   }
 
   for (const variantId of RESUME_VARIANT_IDS) {
-    for (const locale of LOCALES) {
+    for (const locale of variantLocales(variantId)) {
       targets.push({
         label: `${variantId}/${locale}`,
         filename: `mariano-guillaume-cv-${variantId}-${locale}.pdf`,

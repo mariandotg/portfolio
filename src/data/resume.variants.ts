@@ -10,7 +10,7 @@ import type { Welcome, Work, WorkClient } from '../models/resume.data.models'
 // TypeScript's excess-property check on the object literals below rejects
 // unknown ids, and `applyResumeOverride` re-asserts it at build time.
 
-export type ResumeVariantId = 'java' | 'ts'
+export type ResumeVariantId = 'java' | 'ts' | 'arch'
 export type Lang = 'en' | 'es'
 
 type WorkJobId = 'upward' | 'stefanini-fullstack' | 'stefanini-techlead'
@@ -548,7 +548,159 @@ function interbankingBaseBullet(lang: Lang): string {
   return client.bullets[0]
 }
 
-const VARIANT_OVERRIDE: Record<ResumeVariantId, Record<Lang, ResumeOverride>> = {
+// --- Solution Architect variant (Spanish only) -------------------------------
+//
+// Rewrites every job from scratch: architecture framing (components,
+// integrations, ADRs, trade-offs, legacy integration, events, security) and
+// less client-domain detail. Only facts already backed elsewhere in this file,
+// in resume.datav2.ts, or in the RCI repo (docs/adr, rci-arca-micro-service).
+
+const ARCH_SKILLS = [
+  'Arquitectura de soluciones',
+  'ADRs',
+  'Microservicios',
+  'Arquitectura orientada a eventos',
+  'Kafka',
+  'Change Data Capture',
+  'RabbitMQ',
+  'APIs REST',
+  'SOAP',
+  'Integración con sistemas legacy',
+  'Java 17/21',
+  'Spring Boot',
+  'Quarkus',
+  'NestJS',
+  'AWS',
+  'GCP',
+  'PostgreSQL',
+  'Oracle',
+  'MongoDB',
+  'Docker',
+  'Python',
+  'Angular',
+  'Claude Code',
+  'Cursor',
+]
+
+function buildArchWork(helpers: RestructureHelpers): Work[] {
+  const upward = helpers.job('upward')
+  const techlead = helpers.job('stefanini-techlead')
+  const rci = helpers.client('stefanini-fullstack', 'rci')
+  const interbanking = helpers.client('stefanini-fullstack', 'interbanking')
+  const macro = helpers.client('stefanini-techlead', 'banco-macro')
+  const ford = helpers.client('stefanini-techlead', 'ford')
+  const aiProducts = helpers.client('stefanini-techlead', 'ai-products')
+
+  const stefanini: Work = {
+    id: 'stefanini',
+    company: 'Stefanini',
+    logo: techlead.logo,
+    title: 'Tech Lead (desde 2025) · Desarrollador Full Stack (2024–2025)',
+    start: '2024',
+    end: null,
+    description: '',
+    bullets: [
+      'Soy embajador de IA de Stefanini Argentina: dicté un curso de preparación para la certificación Claude Certified Architect a 10–15 colegas.',
+      'Hago entrevistas técnicas a candidatos semi-senior y senior.',
+    ],
+    clients: [
+      {
+        id: 'rci',
+        name: rci.name,
+        logo: rci.logo,
+        role: 'Tech Lead (desde 2025)',
+        start: '2024',
+        end: null,
+        bullets: [
+          'Lidero técnicamente un equipo de 2 desarrolladores y 1 QA: redacto especificaciones funcionales y técnicas, reviso código y acompaño la implementación.',
+          'Documento las decisiones de arquitectura en ADRs con alternativas, trade-offs y consecuencias: despliegue de microservicios, arquitectura del frontend, rendimiento de reportes y migración de esquema entre ambientes.',
+          'Lidero una modernización en etapas finales, priorizada por riesgo de seguridad y fin de soporte: Java 8/Spring 4 a Java 17/Spring Boot 3, Tomcat 9 a 10, Activiti a Flowable BPMN y AngularJS a Angular 17 sin cortes de servicio.',
+          'Diseñé la integración con los web services SOAP de ARCA (AFIP) como un microservicio REST sin estado, con autenticación WSAA compartida y caché de tokens, para el flujo de pago a proveedores.',
+          'Entregué la aprobación de facturas como primer MVP productivo de la app móvil (iOS y Android) y agregué notificaciones push por eventos en RabbitMQ.',
+          'Diseñé una arquitectura de OCR con LLMs y templates para extraer datos de facturas, con un ahorro estimado de hasta 80% en costos de OCR en la nube.',
+        ],
+        techStack: [...RCI_TECH_STACK, 'SOAP'],
+      },
+      {
+        id: 'interbanking',
+        name: interbanking.name,
+        logo: interbanking.logo,
+        role: 'Desarrollador Full Stack',
+        start: '2024',
+        end: '2025',
+        bullets: [
+          'Participé en la descomposición de un monolito Java 8 en 5 microservicios Quarkus (desarrollé 2) para una plataforma de pagos usada por más de 40.000 empresas.',
+          'Integré los microservicios nuevos con el monolito legacy por change data capture: Kafka Connect publica en Kafka los cambios de la base Oracle y consumers en Java los procesan sin acoplarse al monolito.',
+          'Construí un servicio de pagos con claves de idempotencia y locks distribuidos que evita pagos duplicados y race conditions bajo alta concurrencia.',
+          'Construí un BFF en NestJS que agrega datos de varios microservicios y los expone al frontend web.',
+        ],
+        techStack: INTERBANKING_TECH_STACK,
+      },
+      {
+        id: 'banco-macro',
+        name: macro.name,
+        logo: macro.logo,
+        role: 'Líder de Módulo de Desarrollo',
+        start: '2025',
+        end: '2026',
+        bullets: [
+          'Fui el referente técnico de los ingenieros del banco que adoptaron una plataforma de análisis de código con LLMs, y coordiné PM, QA y DevOps para definir y entregar mejoras.',
+          'Diseñé una capa de abstracción de cloud en 5 microservicios que permite desplegar en AWS o GCP sin cambios de código, incluida la gestión de secretos.',
+          'Construí una capa de integración git agnóstica al proveedor (GitHub y GitLab) en 2 microservicios.',
+        ],
+        techStack: macro.techStack,
+      },
+      {
+        ...aiProducts,
+        bullets: [
+          'Diseñé y construí un agente de IA para programar desde la terminal: CLI en Python y backend FastAPI en Cloud Run, distribuido como paquete npm por GitLab CI.',
+          'Definí controles determinísticos alrededor del LLM: aprobación del plan antes de escribir archivos, allowlist de comandos y checkpoint con rollback en cada escritura.',
+          'Lo respaldé con ~1.300 tests automatizados; un equipo de cliente que lo adoptó entregó un estimado de 20–30% más tareas por mes.',
+          'Prototipé una web app que mapea dependencias entre microservicios y muestra el impacto de un cambio en otros servicios.',
+        ],
+      },
+      {
+        id: 'ford',
+        name: ford.name,
+        logo: ford.logo,
+        role: 'Desarrollador Full Stack',
+        start: '2026',
+        end: null,
+        bullets: [
+          'Desarrollo pipelines programados en Java y Spring Boot sobre GCP que integran datos de BigQuery y de microservicios internos en PostgreSQL (20–30k vehículos por mes).',
+          'Diseñé un job de reconciliación semanal que actualiza solo los registros que cambiaron y mantiene vigentes los datos de referencia de los pipelines diarios.',
+          'Colaboré en locks distribuidos para evitar ejecuciones superpuestas entre pipelines.',
+          'Estandaricé las alertas operativas de los pipelines (errores, excepciones, inicio y fin de cada etapa) con notificaciones en Microsoft Teams.',
+          'Centralicé la autorización del frontend Angular en permisos declarativos y granulares.',
+        ],
+        techStack: ['Java 17/21', 'Spring Boot', 'BigQuery', 'PostgreSQL', 'Angular 17', 'GCP (Cloud Run, GCS)', 'Tekton', 'Docker'],
+      },
+    ],
+  }
+
+  const upwardJob: Work = {
+    ...upward,
+    bullets: [
+      'Desarrollé microservicios REST en Node.js y Express como único desarrollador backend de una plataforma SaaS, incluidas integraciones con servicios de AFIP.',
+      'Desarrollé endpoints en Kotlin con Javalin para un segundo servicio de la plataforma (~700 usuarios activos semanales).',
+      'Llevé la cobertura de tests unitarios del backend al 80%, lo que permitió deploys y refactors más seguros.',
+    ],
+  }
+
+  return [upwardJob, stefanini]
+}
+
+const VARIANT_OVERRIDE: { [K in ResumeVariantId]: Partial<Record<Lang, ResumeOverride>> } = {
+  arch: {
+    es: {
+      about:
+        'Tech Lead orientado a arquitectura de soluciones: APIs, integraciones, eventos y sistemas distribuidos en banca, fintech y enterprise.',
+      summary:
+        'Tech Lead con más de 4 años de experiencia remota en banca, fintech y enterprise. Diseño soluciones end-to-end: defino componentes, integraciones y flujos, documento decisiones en ADRs, evalúo trade-offs y riesgos, y acompaño la implementación. Integré microservicios con un monolito legacy de pagos por change data capture sobre Kafka, diseñé la integración con los web services SOAP de ARCA y una capa multi-cloud (AWS/GCP) para Banco Macro. Vivo en Buenos Aires (GMT-3) y tengo inglés intermedio-alto (B2).',
+      skills: ARCH_SKILLS,
+      restructureWork: (_base, helpers) => buildArchWork(helpers),
+    },
+  },
   java: {
     en: {
       about:
@@ -651,12 +803,19 @@ const VARIANT_OVERRIDE: Record<ResumeVariantId, Record<Lang, ResumeOverride>> = 
   },
 }
 
-export const RESUME_VARIANT_IDS: readonly ResumeVariantId[] = ['java', 'ts']
+export const RESUME_VARIANT_IDS: readonly ResumeVariantId[] = ['java', 'ts', 'arch']
+
+/** The locales each variant is written in. */
+export function variantLocales(variantId: ResumeVariantId): Lang[] {
+  return (Object.keys(VARIANT_OVERRIDE[variantId]) as Lang[])
+}
 
 /** Returns the default résumé (identical to `RESUME_DATA[lang]`) plus the given variant's overrides applied. */
 export function getVariantResumeData(variantId: ResumeVariantId, lang: Lang): Welcome {
   const base = RESUME_DATA[lang]
-  const merged = mergeResumeOverrides(COMMON_OVERRIDE[lang], VARIANT_OVERRIDE[variantId][lang])
+  const variantOverride = VARIANT_OVERRIDE[variantId][lang]
+  if (!variantOverride) throw new Error(`Variant "${variantId}" has no "${lang}" version`)
+  const merged = mergeResumeOverrides(COMMON_OVERRIDE[lang], variantOverride)
   const overridden = applyResumeOverride(base, merged)
 
   if (!merged.restructureWork) return overridden

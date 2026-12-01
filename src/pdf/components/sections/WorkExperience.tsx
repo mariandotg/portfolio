@@ -95,14 +95,14 @@ const BulletList: React.FC<{ bullets: readonly string[] }> = ({ bullets }) => (
   </View>
 )
 
-const TechStack: React.FC<{ stack: readonly string[] }> = ({ stack }) => (
+const TechStack: React.FC<{ stack: readonly string[]; label: string }> = ({ stack, label }) => (
   <Text style={styles.techStack}>
-    <Text style={styles.techLabel}>Technologies: </Text>
+    <Text style={styles.techLabel}>{label}: </Text>
     {stack.join(', ')}
   </Text>
 )
 
-const ClientEntry: React.FC<{ client: WorkClient; presentLabel: string }> = ({ client, presentLabel }) => {
+const ClientEntry: React.FC<{ client: WorkClient; presentLabel: string; techLabel: string }> = ({ client, presentLabel, techLabel }) => {
   const nameLine = (
     <Text style={styles.clientName}>
       {client.name}
@@ -138,13 +138,13 @@ const ClientEntry: React.FC<{ client: WorkClient; presentLabel: string }> = ({ c
       </View>
       <BulletList bullets={client.bullets} />
       {client.techStack && client.techStack.length > 0 && (
-        <TechStack stack={client.techStack} />
+        <TechStack stack={client.techStack} label={techLabel} />
       )}
     </View>
   )
 }
 
-const WorkEntry: React.FC<{ work: Work; presentLabel: string }> = ({ work, presentLabel }) => {
+const WorkEntry: React.FC<{ work: Work; presentLabel: string; techLabel: string }> = ({ work, presentLabel, techLabel }) => {
   return (
     <View style={styles.entryContainer}>
       {/* Same header-only-atomic strategy as ClientEntry, for the job's own header. */}
@@ -161,13 +161,13 @@ const WorkEntry: React.FC<{ work: Work; presentLabel: string }> = ({ work, prese
 
       {work.bullets && work.bullets.length > 0 && <BulletList bullets={work.bullets} />}
       {work.techStack && work.techStack.length > 0 && (
-        <TechStack stack={work.techStack} />
+        <TechStack stack={work.techStack} label={techLabel} />
       )}
 
       {work.clients && work.clients.length > 0 && (
         <View>
           {work.clients.map((client, i) => (
-            <ClientEntry key={i} client={client} presentLabel={presentLabel} />
+            <ClientEntry key={i} client={client} presentLabel={presentLabel} techLabel={techLabel} />
           ))}
         </View>
       )}
@@ -189,7 +189,7 @@ export const WorkExperience: React.FC<WorkExperienceProps> = ({ work, locale }) 
       <Text style={commonStyles.sectionTitle}>{dict.EXPERIENCE}</Text>
       <View style={commonStyles.horizontalRule} />
       {reversed.map((entry, i) => (
-        <WorkEntry key={i} work={entry} presentLabel={dict.PRESENT} />
+        <WorkEntry key={i} work={entry} presentLabel={dict.PRESENT} techLabel={dict.TECHNOLOGIES} />
       ))}
     </View>
   )

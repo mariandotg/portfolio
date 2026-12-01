@@ -7,6 +7,7 @@ const PDF_DICTIONARIES: Record<string, Record<string, string>> = {
     EDUCATION: 'Education',
     PRESENT: 'Present',
     IN_PROGRESS: 'In Progress',
+    TECHNOLOGIES: 'Technologies',
   },
   es: {
     SUMMARY: 'Resumen',
@@ -16,6 +17,7 @@ const PDF_DICTIONARIES: Record<string, Record<string, string>> = {
     EDUCATION: 'Educación',
     PRESENT: 'Actualidad',
     IN_PROGRESS: 'En curso',
+    TECHNOLOGIES: 'Tecnologías',
   },
 }
 

@@ -1,0 +1,226 @@
+---
+title: "Idempotencia en sistemas de pagos distribuidos"
+description: "Cómo lograr que reintentar una operación de pago sea seguro sin cobrar dos veces — los patrones que de verdad funcionan a escala."
+pubDate: 2026-04-15
+tags: ["distributed-systems", "payments", "backend"]
+collection: "engineering-notes"
+bannerSeed: "ptt1ru"
+lang: "es"
+translationKey: "idempotency-distributed-payments"
+---
+
+import Callout from "../../components/notes/Callout.astro";
+import Tabs from "../../components/notes/Tabs.astro";
+import Tab from "../../components/notes/Tab.astro";
+import SideBySide from "../../components/notes/SideBySide.astro";
+import Stepper from "../../components/notes/Stepper.astro";
+import Step from "../../components/notes/Step.astro";
+import RetrySimulatorIsland from "../../components/notes/RetrySimulatorIsland.astro";
+
+Los sistemas de pagos fallan de maneras interesantes. Timeouts de red, reinicios de pods, reintentos del load balancer — cualquiera de estas cosas puede hacer que una operación de pago se intente más de una vez. Sin idempotencia, los reintentos se convierten en cobros dobles.
+
+<Callout type="rule" title="La idea central">
+Reintentar un request fallido solo es peligroso si la operación no es **idempotente**. Hacé que la operación sea idempotente y los reintentos pasan a ser gratis — la misma llamada, repetida, produce el mismo efecto, una sola vez.
+</Callout>
+
+## El problema de fondo
+
+Cuando un cliente envía un request `POST /payments` y la conexión se corta antes de recibir la respuesta, no tiene forma de saber si el pago se procesó. Lo seguro es reintentar. Pero si el servidor ya commiteó la transacción, el reintento crea un duplicado.
+
+La solución estándar es una **idempotency key** — un UUID generado por el cliente que identifica de forma única la operación, no el request.
+
+```http
+POST /payments
+Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
+Content-Type: application/json
+
+{ "amount": 10000, "currency": "ARS", "to": "acc_abc123" }
+```
+
+El servidor guarda la key junto con el resultado. Ante un reintento, devuelve el resultado cacheado sin volver a procesar.
+
+## Miralo fallar y después arreglalo
+
+Activá y desactivá la idempotency key y lanzá algunos reintentos. Sin key, cada reintento es un cobro nuevo; con key, el servidor reconoce la operación y cobra exactamente una vez.
+
+<RetrySimulatorIsland />
+
+<Callout type="warning">
+Cada capa entre el cliente y tu base de datos puede reintentar: el navegador, el SDK mobile, el load balancer, el service mesh. Sin una idempotency key, cada uno de esos reintentos es un cobro *separado* a tu cliente.
+</Callout>
+
+## Implementación ingenua vs. correcta
+
+La implementación obvia es consultar antes de procesar — y tiene una race condition. Llegan dos requests idénticos al mismo tiempo, ninguno encuentra nada en el caché, los dos procesan el pago.
+
+<SideBySide variant="diff" leftLabel="Ingenua — get y después set" rightLabel="Correcta — insert atómico">
+<Fragment slot="left">
+
+```go
+result, found := store.Get(key)
+if found {
+    return result, nil
+}
+// ⚠️ dos requests pueden llegar
+// acá al mismo tiempo
+result = processPayment(req)
+store.Set(key, result)
+return result, nil
+```
+
+</Fragment>
+<Fragment slot="right">
+
+```sql
+INSERT INTO idempotency_keys
+  (key, status, created_at)
+VALUES ($1, 'processing', NOW())
+ON CONFLICT (key) DO NOTHING
+RETURNING id;
+-- si no vuelve ninguna fila ⇒ otro
+-- ya es dueño de esta key
+```
+
+</Fragment>
+</SideBySide>
+
+Si el insert no devuelve nada, otro request ya está procesando (o ya procesó) esta key. El duplicado espera y hace polling hasta que el primero termina, y después devuelve su resultado.
+
+<Callout type="rule">
+Este patrón — **reclamar con un insert en la DB, después procesar, después cerrar** — es el que usamos en Interbanking para cada mutación de pagos. Suma ~2ms de latencia y elimina por completo la clase de bugs de procesamiento duplicado.
+</Callout>
+
+## El ciclo de vida
+
+Recorré lo que hace el servidor en el primer request y en el reintento:
+
+<Stepper>
+<Step title="Reclamar la key">
+
+El servidor intenta insertar la key con estado `processing`. `ON CONFLICT DO NOTHING` hace que esto sea atómico — solo un request puede ganar el reclamo.
+
+</Step>
+<Step title="Procesar el pago">
+
+El request ganador ejecuta la transferencia real contra el ledger. Todos los demás que enviaron la misma key ahora esperan este resultado.
+
+</Step>
+<Step title="Cerrar el registro">
+
+Una vez que la transferencia commitea, el servidor actualiza la fila de la key a `settled` y guarda el payload del resultado junto a ella.
+
+</Step>
+<Step title="En el reintento: devolver lo cacheado">
+
+Un reintento posterior con la misma key encuentra un registro `settled` y devuelve el resultado guardado de inmediato — sin segundo cobro, sin volver a procesar.
+
+</Step>
+</Stepper>
+
+## Qué debería ser la key
+
+Las idempotency keys deberían ser:
+
+1. **Generadas por el cliente**, no por el servidor. El servidor no puede generar una key antes de haber procesado el request.
+2. **Con alcance de operación**, no de request. Una key atada a un intento de pago específico, no al request HTTP.
+3. **De vida corta**. 24 horas es el estándar de la industria (Stripe usa 24h, la mayoría de las APIs bancarias usan 48h).
+
+<Callout type="rule">
+No reutilices request IDs, session IDs ni trace IDs como idempotency keys. Usá un valor que el cliente generó *específicamente para esta operación* — si no, un pago legítimamente nuevo puede colisionar con uno viejo.
+</Callout>
+
+## Implementaciones de referencia
+
+<Tabs>
+<Tab label="TypeScript — cliente">
+
+```typescript
+import { randomUUID } from "crypto";
+
+interface PaymentRequest {
+  amount: number;
+  currency: string;
+  to: string;
+}
+
+async function createPayment(
+  payload: PaymentRequest,
+  idempotencyKey: string = randomUUID()
+): Promise<PaymentResult> {
+  const response = await fetch("/api/payments", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Payment failed: ${response.status}`);
+  }
+
+  return response.json() as Promise<PaymentResult>;
+}
+
+// Reintentá con la MISMA key — el servidor devuelve el resultado cacheado
+const key = randomUUID();
+await createPayment({ amount: 10000, currency: "ARS", to: "acc_abc123" }, key);
+```
+
+</Tab>
+<Tab label="Java — servidor">
+
+```java
+@Service
+public class PaymentService {
+
+    private final IdempotencyRepository idempotencyRepo;
+    private final PaymentRepository paymentRepo;
+
+    public PaymentResult processPayment(String idempotencyKey, PaymentRequest request) {
+        Optional<IdempotencyRecord> existing = idempotencyRepo.findByKey(idempotencyKey);
+
+        if (existing.isPresent()) {
+            IdempotencyRecord record = existing.get();
+            if (record.getStatus() == Status.PROCESSING) {
+                return waitForCompletion(record); // otro request en curso
+            }
+            return record.getResult(); // ya asentado — resultado cacheado
+        }
+
+        // Reclamar la key antes de procesar
+        IdempotencyRecord record = idempotencyRepo.insertOrIgnore(
+            IdempotencyRecord.builder()
+                .key(idempotencyKey)
+                .status(Status.PROCESSING)
+                .createdAt(Instant.now())
+                .build()
+        );
+
+        try {
+            PaymentResult result = paymentRepo.execute(request);
+            idempotencyRepo.settle(record.getId(), result);
+            return result;
+        } catch (Exception e) {
+            idempotencyRepo.markFailed(record.getId(), e.getMessage());
+            throw e;
+        }
+    }
+}
+```
+
+</Tab>
+</Tabs>
+
+## Casos borde que te muerden
+
+**Fallas parciales**: el pago sale bien pero falla la escritura en la DB de la idempotency key. Acá necesitás un enfoque en dos fases o un patrón saga.
+
+**Colisiones de keys**: los UUIDs tienen ~2^122 valores posibles, así que las colisiones son despreciables — pero igual manejá el caso de error cuando armes la constraint en la DB.
+
+**Cambios en el schema del resultado**: si deployás un cambio incompatible en el formato de la respuesta, los resultados cacheados viejos pueden no deserializarse bien. Versioná las entradas de tu caché de idempotencia.
+
+<Callout type="rule">
+La implementación es directa. La disciplina de aplicarla de forma consistente en *cada* endpoint que muta estado es donde la mayoría de los equipos se queda corta.
+</Callout>

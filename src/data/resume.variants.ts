@@ -10,7 +10,7 @@ import type { Education, Welcome, Work, WorkClient } from '../models/resume.data
 // TypeScript's excess-property check on the object literals below rejects
 // unknown ids, and `applyResumeOverride` re-asserts it at build time.
 
-export type ResumeVariantId = 'java' | 'ts' | 'arch' | 'arch-ia'
+export type ResumeVariantId = 'java' | 'ts' | 'arch' | 'arch-ia' | 'agentic'
 export type Lang = 'en' | 'es'
 
 type WorkJobId = 'upward' | 'stefanini-fullstack' | 'stefanini-techlead'
@@ -949,7 +949,92 @@ function buildArchIaWorkEn(helpers: RestructureHelpers): Work[] {
   return [upwardJob, personal, stefanini]
 }
 
+// --- Agentic engineering variant (Spanish only) --------------------------------
+//
+// Same facts as `arch-ia`, framed as a hands-on engineer for agentic squads:
+// evals and MCP named, Kotlin and TypeScript visible, jobs in reverse order.
+
+const AGENTIC_SKILLS = [
+  'LLMs en producción',
+  'Agentes de IA',
+  'RAG',
+  'Evals de LLMs',
+  'MCP',
+  'Guardrails para LLMs',
+  'ChromaDB',
+  'Amazon Bedrock',
+  'Vertex AI',
+  'Document AI',
+  'Claude Code',
+  'Cursor',
+  'Python',
+  'FastAPI',
+  'TypeScript',
+  'Node.js',
+  'NestJS',
+  'Kotlin',
+  'Java 17/21',
+  'Spring Boot',
+  'Microservicios',
+  'Kafka',
+  'RabbitMQ',
+  'PostgreSQL',
+  'AWS',
+  'GCP',
+  'Docker',
+  'ADRs',
+]
+
+function buildAgenticWork(helpers: RestructureHelpers): Work[] {
+  const [, personal, stefanini] = buildArchIaWork(helpers)
+  const [upwardJob] = buildArchWork(helpers)
+  const client = (id: string) => {
+    const found = stefanini.clients?.find((c) => c.id === id)
+    if (!found) throw new Error(`buildAgenticWork: missing client "${id}"`)
+    return found
+  }
+  const interbanking = client('interbanking')
+
+  return [
+    upwardJob,
+    {
+      ...personal,
+      title: 'Open source y herramientas propias',
+      bullets: [
+        'argospipe (open source): CLI en Python que trae ofertas laborales, las filtra sin IA y las matchea contra el CV con un LLM. Incluye evals: compara modelos contra puntajes humanos y mide acuerdo y costo por modelo.',
+        'Construí un servidor MCP propio en Node.js: un tracker de tickets con SQLite, compatible con las herramientas del MCP de Linear, que mis agentes de IA usan a diario para leer y actualizar tickets.',
+        'Publico notas técnicas sobre sistemas con LLMs en marianoguillaume.com/es/notes: costo de tokens en bucles de agentes, caché de prompts, compactación de contexto, subagentes y orquestación de un pipeline de LLMs en GCP con costo cero en reposo.',
+      ],
+      techStack: ['Python', 'Node.js', 'MCP', 'SQLite', 'LLMs', 'GCP'],
+    },
+    {
+      ...stefanini,
+      clients: [
+        client('ai-products'),
+        client('rci'),
+        client('banco-macro'),
+        client('ford'),
+        { ...interbanking, techStack: interbanking.techStack?.map((t) => (t === 'Microservices' ? 'Microservicios' : t)) },
+      ],
+    },
+  ]
+}
+
 const VARIANT_OVERRIDE: { [K in ResumeVariantId]: Partial<Record<Lang, ResumeOverride>> } = {
+  agentic: {
+    es: {
+      about:
+        'Ingeniero de IA aplicada y Tech Lead: LLMs en producción, agentes, RAG, evals y MCP, sobre backend en Python, TypeScript y Java.',
+      summary:
+        'Ingeniero con más de 4 años de experiencia remota en banca, fintech y enterprise, hoy Tech Lead con foco en IA aplicada. Diseñé y construí un agente de IA para programar que un equipo de cliente adoptó (estimado de 20–30% más tareas por mes): guardas determinísticas alrededor del LLM, RAG sobre código y ~1.300 tests. Diseñé la extracción de facturas con LLMs y Document AI en RCI, y una capa que permite usar Amazon Bedrock o Vertex AI sin cambios de código en Banco Macro. En proyectos propios escribo evals que comparan modelos por acuerdo y costo, y mantengo un servidor MCP que usan mis agentes. Vengo de backend con Java, Kotlin, Node.js y Kafka. Vivo en Buenos Aires (GMT-3) y tengo inglés intermedio-alto (B2).',
+      skills: AGENTIC_SKILLS,
+      education: [
+        ...RESUME_DATA.es.education,
+        { institution: 'Anthropic', degree: 'Claude Certified Architect (en preparación)', start: '2026', end: null },
+      ],
+      restructureWork: (_base, helpers) => buildAgenticWork(helpers),
+    },
+  },
   arch: {
     es: {
       about:
@@ -1088,7 +1173,7 @@ const VARIANT_OVERRIDE: { [K in ResumeVariantId]: Partial<Record<Lang, ResumeOve
   },
 }
 
-export const RESUME_VARIANT_IDS: readonly ResumeVariantId[] = ['java', 'ts', 'arch', 'arch-ia']
+export const RESUME_VARIANT_IDS: readonly ResumeVariantId[] = ['java', 'ts', 'arch', 'arch-ia', 'agentic']
 
 /** The locales each variant is written in. */
 export function variantLocales(variantId: ResumeVariantId): Lang[] {

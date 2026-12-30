@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Stop hook: blocks the end of the turn while bin/verify is red.
+# Claude Code resets its own 8-block cap on every tool call, so this hook keeps its own count.
+set -u
+
+max_blocks=${VERIFY_STOP_MAX_BLOCKS:-8}
+root=${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
+
+session=$(sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9_-]*\)".*/\1/p' | head -n 1)
+counter="${TMPDIR:-/tmp}/$(basename "$root")-stop-verify-${session:-unknown}"
+
+nothing_to_verify() {
+  local tracked untracked base ahead
+  tracked=$(git -C "$root" status --porcelain --untracked-files=no) || return 1
+  untracked=$(git -C "$root" ls-files --others --exclude-standard) || return 1
+  base=$(git -C "$root" symbolic-ref -q refs/remotes/origin/HEAD) || base=refs/remotes/origin/main
+  ahead=$(git -C "$root" rev-list --count "$base..HEAD" 2>/dev/null) || return 1
+  [ -z "$tracked" ] && [ -z "$untracked" ] && [ "$ahead" = 0 ]
+}
+
+if nothing_to_verify; then
+  rm -f "$counter"
+  exit 0
+fi
+
+if out=$("$root/bin/verify" --hook 2>&1); then
+  rm -f "$counter"
+  exit 0
+fi
+
+blocks=$(cat "$counter" 2>/dev/null)
+case $blocks in '' | *[!0-9]*) blocks=0 ;; esac
+blocks=$((blocks + 1))
+
+echo "$out" >&2
+if ! echo "$blocks" >"$counter"; then
+  echo "stop-verify: cannot write $counter, so the block cap does not work. The turn ends RED." >&2
+  exit 1
+fi
+if [ "$blocks" -gt "$max_blocks" ]; then
+  rm -f "$counter"
+  echo "stop-verify: bin/verify is still red after $max_blocks blocks. The turn ends RED." >&2
+  exit 1
+fi
+echo "stop-verify: block $blocks of $max_blocks. bin/verify is red. Fix the failures above, then finish. Do not edit bin/verify or the hook." >&2
+# Claude Code ignores an exit 2 with empty stdout when stderr contains "No such file".
+echo "stop-verify: RED"
+exit 2

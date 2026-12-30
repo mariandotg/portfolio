@@ -1,6 +1,7 @@
 ---
 import Backdrop from "./Backdrop.tsx";
 import { SITE_BACKDROP_SEED } from "../../lib/effects/backdrop/seed";
+import { backdropThemeCss } from "../../lib/effects/backdrop/theme";
 
 interface Props {
   /** Pisa el seed del sitio. Mismo seed = mismo campo. */
@@ -16,6 +17,7 @@ const seed = Astro.props.seed ?? SITE_BACKDROP_SEED;
   `transition:persist-props` congela el seed — sin él Astro le pasaría las props de la página nueva
   y el shader se re-inicializaría.
 */}
+<style is:inline set:html={backdropThemeCss()}></style>
 <div class="backdrop" aria-hidden="true">
   <Backdrop seed={seed} client:idle transition:persist="backdrop" transition:persist-props />
 </div>
@@ -46,16 +48,6 @@ const seed = Astro.props.seed ?? SITE_BACKDROP_SEED;
     height: calc(100lvh + var(--backdrop-bleed));
     z-index: 0;
     pointer-events: none;
-
-    /* El morado sobre fondo claro necesita más alpha que el blanco sobre fondo oscuro para
-       leerse igual de presente; de ahí que la opacidad sea por tema y no una sola. */
-    --backdrop-alpha: 0.3;
-  }
-
-  /* El duotono en dark tiene mucho menos rango que en light (la base violeta arranca casi del
-     negro del fondo), así que necesita algo más de alpha para leerse igual de presente. */
-  :global(.dark) .backdrop {
-    --backdrop-alpha: 0.22;
   }
 
   /* Atenuar el centro para no competir con el texto.
@@ -72,14 +64,7 @@ const seed = Astro.props.seed ?? SITE_BACKDROP_SEED;
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      to right,
-      hsl(var(--background) / 0.3) 0%,
-      hsl(var(--background) / 0.6) 18%,
-      hsl(var(--background) / 0.87) 50%,
-      hsl(var(--background) / 0.6) 82%,
-      hsl(var(--background) / 0.3) 100%
-    );
+    background: var(--backdrop-veil);
   }
 
   /* `.backdrop-fade` lo pinta el island React, así que queda fuera del scoping de Astro. */

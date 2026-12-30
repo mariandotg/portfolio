@@ -18,6 +18,12 @@ test("dark: front color is deep violet", () => {
   assert.equal(readBackdropColors().colorFront, "#291c69");
 });
 
+// Both inks in the same colour erase the dither pattern.
+test("dark: back ink is transparent, so the pattern stays visible", () => {
+  stubTheme(true);
+  assert.equal(readBackdropColors().colorBack, "rgba(0, 0, 0, 0)");
+});
+
 test("light: colors do not change", () => {
   stubTheme(false);
   assert.deepEqual(readBackdropColors(), {

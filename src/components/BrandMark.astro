@@ -1,0 +1,18 @@
+---
+import { SITE } from "../config";
+
+interface Props {
+  first: string;
+  last: string;
+}
+
+const { first, last } = Astro.props;
+---
+
+<span class="inline-flex items-center gap-2 font-mono text-foreground" role="img" aria-label={SITE.name}>
+  <svg class="size-[18px] shrink-0" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">
+    <path class="fill-current" d="M1 3h5v4H5V4H4v3H3V4H2v3H1z" />
+    <rect class="fill-primary" x="7" y="6" width="1" height="1" />
+  </svg>
+  <span aria-hidden="true">{first}<span class="mx-[0.1em] inline-block size-[0.3em] bg-primary" data-brand-dot></span>{last}</span>
+</span>

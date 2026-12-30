@@ -33,20 +33,27 @@ test("/notes/ lists at least one note", () => {
 
 // The brand mark: the pixel `m` plus a name whose two words are joined by a violet square.
 const block = (html: string, tag: string) => html.match(new RegExp(`<${tag}[\\s>][\\s\\S]*?</${tag}>`))?.[0] ?? "";
-const brandText = (first: string, last: string) => new RegExp(`>${first}<span[^>]*data-brand-dot[^>]*></span>${last}<`);
+// The classes are what paint the mark: without them the square has no size or color and the dot is not violet.
+const brandText = (first: string, last: string) =>
+  new RegExp(`>${first}<span(?=[^>]*data-brand-dot)(?=[^>]*size-\\[0\\.3em\\])(?=[^>]*bg-primary)[^>]*></span>${last}<`);
+const BRAND_SVG = new RegExp(
+  '<svg(?=[^>]*viewBox="0 0 9 9")[^>]*>\\s*' +
+    '<path(?=[^>]*class="fill-current")(?=[^>]*d="M1 3h5v4H5V4H4v3H3V4H2v3H1z")[^>]*>(?:</path>)?\\s*' +
+    '<rect(?=[^>]*class="fill-primary")(?=[^>]*x="7")(?=[^>]*y="6")(?=[^>]*width="1")(?=[^>]*height="1")[^>]*>(?:</rect>)?\\s*</svg>',
+);
 
 for (const [route, home] of [["/", "/"], ["/es/", "/es/?"], ["/notes/", "/"]] as const) {
   test(`${route} nav links home with the brand mark`, () => {
     const link =
       block(page(route), "nav").match(/<a\s[^>]*aria-label="Mariano Guillaume"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
     assert.match(link, new RegExp(`^<a\\s[^>]*href="${home}"`), `${route}: no home link named after the owner`);
-    assert.match(link, /<svg[^>]*viewBox="0 0 9 9"/, `${route}: no mark in the nav link`);
+    assert.match(link, BRAND_SVG, `${route}: no mark in the nav link`);
     assert.match(link, brandText("marian", "g"), `${route}: nav brand text`);
   });
 
   test(`${route} footer shows the brand mark and the copyright`, () => {
     const footer = block(page(route), "footer");
-    assert.match(footer, /<svg[^>]*viewBox="0 0 9 9"/, `${route}: no mark in the footer`);
+    assert.match(footer, BRAND_SVG, `${route}: no mark in the footer`);
     assert.match(footer, brandText("mariano", "guillaume"), `${route}: footer brand text`);
     assert.match(footer, /©\s*\d{4}\s*Mariano Guillaume\./, `${route}: copyright line`);
   });

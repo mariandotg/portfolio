@@ -15,11 +15,12 @@ node_major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)
 [ "${node_major:-0}" -ge 22 ] || { echo "verify: needs Node 22 or newer (found: $(node -v 2>/dev/null || echo none))"; exit 1; }
 
 # One entry per check, same order in both arrays. Cheap checks first.
-names=(install tests build)
+names=(install tests build smoke)
 cmds=(
   "pnpm install --frozen-lockfile"
   "pnpm test"
   "pnpm run build"
+  "pnpm test:smoke"
 )
 # If this check fails, the others cannot run (broken install or environment). Empty = none.
 gate="install"

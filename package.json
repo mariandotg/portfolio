@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --import tsx --test --test-reporter=spec \"src/**/*.test.ts\"",
+    "test:smoke": "node --import tsx --test --test-reporter=spec \"tests/smoke/*.test.ts\"",
     "dev": "astro dev",
     "generate:pdf": "tsx src/pdf/generate-pdfs.tsx",
     "cv:todos": "tsx src/pdf/list-todos.ts",

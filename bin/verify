@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Runs every check of this repo on this checkout. Exit 0 = green, 1 = red.
+# `bin/verify --hook` runs only the checks in `hook_checks`, for the Stop hook.
+set -u
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+
+tail_lines=${VERIFY_TAIL:-40}
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+
+# Toolchain: export here what the checks need, and exit 1 with a clear message if it is missing.
+command -v pnpm >/dev/null || { echo "verify: pnpm not found (package.json pins pnpm@10)"; exit 1; }
+node_major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)
+[ "${node_major:-0}" -ge 22 ] || { echo "verify: needs Node 22 or newer (found: $(node -v 2>/dev/null || echo none))"; exit 1; }
+
+# One entry per check, same order in both arrays. Cheap checks first.
+names=(install tests build)
+cmds=(
+  "pnpm install --frozen-lockfile"
+  "pnpm test"
+  "pnpm run build"
+)
+# If this check fails, the others cannot run (broken install or environment). Empty = none.
+gate="install"
+# Checks the Stop hook runs, by name, space-separated. Empty = all of them.
+# The full chain still runs at the end of a ticket and in CI.
+hook_checks=""
+
+mode=${1:-full}
+
+echo "verify: $(basename "$PWD") @ $(git rev-parse --abbrev-ref HEAD 2>/dev/null) $(git rev-parse --short HEAD 2>/dev/null)"
+
+failed=()
+ran=0
+for i in "${!names[@]}"; do
+  name=${names[$i]}
+  if [ "$mode" = --hook ] && [ -n "$hook_checks" ]; then
+    case " $hook_checks " in *" $name "*) ;; *)
+      echo "skip  $name (not in the hook subset)"
+      continue
+      ;;
+    esac
+  fi
+  ran=$((ran + 1))
+  start=$SECONDS
+  # shellcheck disable=SC2086
+  ${cmds[$i]} >"$logs/$name" 2>&1
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    printf 'ok    %-7s %3ss  %s\n' "$name" "$((SECONDS - start))" "${cmds[$i]}"
+  else
+    printf 'FAIL  %-7s %3ss  %s (rc=%s)\n' "$name" "$((SECONDS - start))" "${cmds[$i]}" "$rc"
+    failed+=("$name")
+    if [ "$name" = "$gate" ]; then
+      echo "skip  the other checks: they need $gate"
+      break
+    fi
+  fi
+done
+
+if [ "${#failed[@]}" -eq 0 ]; then
+  echo "verify: GREEN ($ran of ${#names[@]} checks)"
+  exit 0
+fi
+
+for name in "${failed[@]}"; do
+  echo "--- $name: last $tail_lines lines ---"
+  tail -n "$tail_lines" "$logs/$name"
+done
+echo "verify: RED (${#failed[@]} of $ran failed: ${failed[*]})"
+exit 1

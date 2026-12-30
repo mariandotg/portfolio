@@ -1,5 +1,6 @@
 ---
 import { getLangFromUrl, useTranslations, getLocalizedPath } from "../i18n/utils";
+import BrandMark from "./BrandMark.astro";
 import ThemeToggle from "./ThemeToggle.tsx";
 import { SITE } from "../config";
 
@@ -18,14 +19,15 @@ const t = useTranslations(lang);
   style="border-color: color-mix(in srgb, hsl(var(--border)) 60%, transparent);"
 >
   <nav class="max-w-[800px] mx-auto px-4 sm:px-6 lg:px-12 h-14 flex items-center justify-between">
-    <!-- Site name -->
+    <!-- Brand -->
     <a
       href={getLocalizedPath("/", lang)}
-      class="nav-title text-sm font-semibold text-foreground hover:opacity-70"
+      class="nav-title text-sm font-medium hover:opacity-70"
+      aria-label={SITE.name}
       data-nav-title
       data-hidden={revealTitleOnScroll ? "" : undefined}
     >
-      {SITE.name}
+      <BrandMark first="marian" last="g" />
     </a>
 
     <!-- Right side -->

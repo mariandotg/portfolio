@@ -1,5 +1,6 @@
 ---
 import { getLangFromUrl, useTranslations } from "../i18n/utils";
+import BrandMark from "./BrandMark.astro";
 import SocialLinks from "./SocialLinks.astro";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
 import NewsletterCard from "./NewsletterCard.tsx";
@@ -40,9 +41,12 @@ const year = new Date().getFullYear();
 
     <!-- Bottom row -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-      <p class="text-xs text-muted-foreground">
-        © {year} {SITE.name}. {t.footer.rights}
-      </p>
+      <div class="flex flex-col items-center sm:items-start gap-2 text-xs">
+        <BrandMark first="mariano" last="guillaume" />
+        <p class="text-muted-foreground">
+          © {year} {SITE.name}. {t.footer.rights}
+        </p>
+      </div>
       <div class="flex items-center gap-4">
         <LanguageSwitcher />
         <span class="h-3 w-px" style="background-color: hsl(var(--border));" aria-hidden="true"></span>

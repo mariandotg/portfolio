@@ -8,7 +8,7 @@ export const SITE = {
   social: {
     github: "https://github.com/mariandotg",
     linkedin: "https://www.linkedin.com/in/marianoguillaume/",
-    twitter: "https://twitter.com/mguillaume06",
+    twitter: "https://x.com/mariandotg",
   },
 };
 

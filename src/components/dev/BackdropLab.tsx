@@ -13,6 +13,7 @@ import {
   type PaperDitheringCalibration,
 } from "@/components/effects/PaperDithering";
 import { SITE_BACKDROP_SEED } from "@/lib/effects/backdrop/seed";
+import { BACKDROP_THEMES, type BackdropTheme } from "@/lib/effects/backdrop/theme";
 
 /**
  * Banco de calibración del backdrop. Monta cada estrategia del registry con los
@@ -32,39 +33,39 @@ const SHAPES: PaperDitheringCalibration["shape"][] = [
 
 const TYPES: PaperDitheringCalibration["type"][] = ["random", "2x2", "4x4", "8x8"];
 
-/** Espejo del gradiente de `src/components/effects/BackdropIsland.astro`. */
-const MASK =
-  "linear-gradient(to right, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.4) 18%, rgba(0,0,0,0.13) 50%, rgba(0,0,0,0.4) 82%, rgba(0,0,0,0.7) 100%)";
-
-/** El slider arranca acá para que el bloque copiable sea honesto. El island usa 0.3 en light y 0.22 en dark. */
-const DEFAULT_OPACITY = 0.3;
-
 /** El seed que usa el sitio. Es uno solo: el backdrop persiste entre navegaciones. */
 const ROUTE_SEEDS = [SITE_BACKDROP_SEED];
 
 const SAMPLE =
   "The backdrop sits behind the page, not in front of it. If this paragraph is " +
   "hard to read, the calibration is wrong — lower the opacity, raise the cell " +
-  "size, or leave the centre mask on.";
+  "size, or leave the centre veil on.";
 
 const SSR_COLORS: BackdropProps = {
   colorBack: LIGHT_PAPER_BACK,
   colorFront: LIGHT_FRONT_FALLBACK,
 };
 
-function useThemeColors(): BackdropProps {
-  const [colors, setColors] = useState<BackdropProps>(SSR_COLORS);
+function useBackdropTheme(): { colors: BackdropProps; theme: BackdropTheme } {
+  const [state, setState] = useState({ colors: SSR_COLORS, theme: BACKDROP_THEMES.light });
 
   useEffect(() => {
-    setColors(readBackdropColors());
+    const read = () =>
+      setState({
+        colors: readBackdropColors(),
+        theme: BACKDROP_THEMES[
+          document.documentElement.classList.contains("dark") ? "dark" : "light"
+        ],
+      });
+    read();
     const observer = new MutationObserver((records) => {
-      if (records.some((r) => r.attributeName === "class")) setColors(readBackdropColors());
+      if (records.some((r) => r.attributeName === "class")) read();
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => observer.disconnect();
   }, []);
 
-  return colors;
+  return state;
 }
 
 interface SliderProps {
@@ -123,10 +124,12 @@ function Picker<T extends string>({ label, value, options, onChange }: PickerPro
 }
 
 export default function BackdropLab() {
-  const colors = useThemeColors();
+  const { colors, theme } = useBackdropTheme();
 
   const [cal, setCal] = useState<PaperDitheringCalibration>(PAPER_DITHERING_DEFAULTS);
-  const [opacity, setOpacity] = useState(DEFAULT_OPACITY);
+  // `null` = el alpha publicado del tema activo.
+  const [opacityOverride, setOpacity] = useState<number | null>(null);
+  const opacity = opacityOverride ?? theme.alpha;
   const [masked, setMasked] = useState(true);
   const [duotone, setDuotone] = useState(true);
   const [seed, setSeed] = useState(ROUTE_SEEDS[0]);
@@ -139,7 +142,7 @@ export default function BackdropLab() {
 
   const reset = () => {
     setCal(PAPER_DITHERING_DEFAULTS);
-    setOpacity(DEFAULT_OPACITY);
+    setOpacity(null);
     setMasked(true);
     setDuotone(true);
     setSeed(ROUTE_SEEDS[0]);
@@ -166,8 +169,8 @@ export default function BackdropLab() {
     `  scale: ${cal.scale},`,
     "};",
     "",
-    "// src/components/effects/BackdropIsland.astro → .backdrop",
-    `opacity: ${opacity};`,
+    "// src/lib/effects/backdrop/theme.ts → BACKDROP_THEMES",
+    `alpha: ${opacity},`,
   ].join("\n");
 
   const copy = async () => {
@@ -230,7 +233,7 @@ export default function BackdropLab() {
             checked={masked}
             onChange={(e) => setMasked(e.target.checked)}
           />
-          Centre mask
+          Centre veil
         </label>
 
         <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
@@ -317,16 +320,10 @@ export default function BackdropLab() {
             </div>
 
             <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-background">
-              <div
-                className="absolute inset-0"
-                style={
-                  masked
-                    ? { opacity, WebkitMaskImage: MASK, maskImage: MASK }
-                    : { opacity }
-                }
-              >
+              <div className="absolute inset-0" style={{ opacity }}>
                 <Effect {...effectProps} />
               </div>
+              {masked && <div className="absolute inset-0" style={{ background: theme.veil }} />}
               <div className="relative flex h-full items-center justify-center p-8">
                 <p className="max-w-md text-center text-sm leading-relaxed text-foreground">
                   {SAMPLE}

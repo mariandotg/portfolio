@@ -4,6 +4,7 @@ import type { CollectionEntry } from "astro:content";
 import NotePost from "../../../layouts/NotePost.astro";
 import { getLangFromUrl, localizedSeries } from "../../../i18n/utils";
 import { getSeriesPosts } from "../../../lib/series";
+import { ogPath } from "../../../lib/og/paths";
 import { getPublishedNotes, noteSlug } from "../../../lib/notes";
 
 export async function getStaticPaths() {
@@ -16,7 +17,7 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props as { entry: CollectionEntry<"notes"> };
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
-const { title, description, pubDate, updatedDate, tags, image, imageAlt } = entry.data;
+const { title, description, pubDate, updatedDate, tags, imageAlt } = entry.data;
 const readingTime = remarkPluginFrontmatter?.readingTime;
 
 const lang = getLangFromUrl(Astro.url);
@@ -48,7 +49,7 @@ if (entry.data.series) {
   pubDate={pubDate}
   updatedDate={updatedDate}
   tags={tags}
-  image={image}
+  image={ogPath("es", noteSlug(entry))}
   imageAlt={imageAlt}
   readingTime={readingTime}
   headings={headings}

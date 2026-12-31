@@ -61,3 +61,34 @@ test("/notes/ lists at least one note", () => {
   const links = page("/notes/").match(/href="\/notes\/(?!archive|series)[^"/]+"/g) ?? [];
   assert.ok(links.length > 0, "/notes/: no link to a note");
 });
+
+function pngSize(file: URL): { width: number; height: number } {
+  const buf = readFileSync(file);
+  assert.equal(buf.subarray(1, 4).toString("ascii"), "PNG", `${file.pathname} is not a PNG`);
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+function firstNotePath(): string {
+  const slug = page("/notes/").match(/href="\/notes\/(?!archive|series)([^"/]+)"/)?.[1];
+  assert.ok(slug, "/notes/: no link to a note");
+  return slug;
+}
+
+test("the note PNG and the default PNG are 1200x630", () => {
+  const slug = firstNotePath();
+  for (const path of [`og/${slug}.png`, "og-default.png"]) {
+    const file = new URL(path, DIST);
+    assert.ok(existsSync(file), `${path} was not built`);
+    assert.deepEqual(pngSize(file), { width: 1200, height: 630 }, path);
+  }
+});
+
+test("a note's og:image and twitter:image point to a built file", () => {
+  const html = page(`/notes/${firstNotePath()}/`);
+  for (const meta of [/property="og:image" content="([^"]+)"/, /name="twitter:image" content="([^"]+)"/]) {
+    const url = html.match(meta)?.[1];
+    assert.ok(url, `missing ${meta}`);
+    assert.match(url, /^https:\/\/[^/]+\/og\/[^/]+\.png$/);
+    assert.ok(existsSync(new URL(`.${new URL(url).pathname}`, DIST)), `${url} is not in dist/client`);
+  }
+});
